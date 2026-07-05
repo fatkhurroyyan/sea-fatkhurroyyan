@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  roles     String   // Comma-separated roles (e.g. "BUYER,SELLER")
+  address   String?
+  createdAt DateTime @default(now())
+  
+  store     Store?
+  wallet    Wallet?
+  orders    Order[]
+}
+
+model Store {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  userId    Int       @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  
+  products  Product[]
+  orders    Order[]
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  name        String
+  description String
+  price       Float
+  stock       Int
+  storeId     Int
+  store       Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime    @default(now())
+  
+  orderItems  OrderItem[]
+}
+
+model Review {
+  id           Int      @id @default(autoincrement())
+  reviewerName String
+  rating       Int      // 1 to 5
+  comment      String
+  createdAt    DateTime @default(now())
+}
+
+model Order {
+  id             Int                  @id @default(autoincrement())
+  buyerId        Int
+  storeId        Int
+  deliveryMethod String               // "INSTANT", "NEXT_DAY", "REGULAR"
+  subtotal       Float
+  deliveryFee    Float
+  tax            Float                // 12% PPN
+  total          Float
+  status         String               // "SEDANG_DIKEMAS", "MENUNGGU_PENGIRIM", "SEDANG_DIKIRIM", "PESANAN_SELESAI", "DIKEMBALIKAN"
+  createdAt      DateTime             @default(now())
+  
+  buyer          User                 @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  store          Store                @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items          OrderItem[]
+  statusHistory  OrderStatusHistory[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  price     Float
+  
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model OrderStatusHistory {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  status    String
+  timestamp DateTime @default(now())
+  
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Wallet {
+  id        Int           @id @default(autoincrement())
+  userId    Int           @unique
+  balance   Float         @default(0.0)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  txs       Transaction[]
+}
+
+model Transaction {
+  id        Int      @id @default(autoincrement())
+  walletId  Int
+  amount    Float
+  type      String   // "TOPUP", "SPEND", "RECEIVE"
+  createdAt DateTime @default(now())
+  
+  wallet    Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+}
